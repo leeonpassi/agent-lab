@@ -34,3 +34,8 @@ try{
  }
 }finally{fs.unlinkSync(file);fs.rmdirSync(tmp)}
 console.log('Strict contracts, report privacy and CLI status checks passed')
+const paired=ms=>evaluate([{...strict,maxSlowdownMs:50,next:{...strict.next,ms}}])[0]
+assert.equal(paired(150).change,'Stable')
+assert.equal(paired(151).change,'Regression')
+assert.equal(evaluate.report([paired(151)],2000).failures['Paired latency budget exceeded'],1)
+assert.throws(()=>evaluate([{...strict,maxSlowdownMs:-1}]))

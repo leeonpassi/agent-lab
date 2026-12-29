@@ -19,9 +19,10 @@ function evaluate(cases,budget=2000){
     const error='Invalid rubric at case '+(index+1)
     validate(record(c)&&text(c.id)&&!ids.has(c.id.trim())&&list(c.allowed)&&list(c.required)&&
       list(c.facts)&&(c.facts.length||text(c.exact))&&c.required.every(x=>c.allowed.includes(x)),error)
-    validate(Object.keys(c).every(k=>['id','required','allowed','facts','base','next','exact','forbidden','maxCalls','arguments'].includes(k)),error)
+    validate(Object.keys(c).every(k=>['id','required','allowed','facts','base','next','exact','forbidden','maxCalls','arguments','maxSlowdownMs'].includes(k)),error)
     if('exact' in c) validate(text(c.exact),error)
     if('forbidden' in c) validate(list(c.forbidden),error)
+    if('maxSlowdownMs' in c)validate(Number.isFinite(c.maxSlowdownMs)&&c.maxSlowdownMs>=0,error)
     if('maxCalls' in c) validate(Number.isInteger(c.maxCalls)&&c.maxCalls>=c.required.length&&c.maxCalls<=128,error)
     if('arguments' in c) validate(record(c.arguments)&&Object.entries(c.arguments).every(([name,args])=>c.allowed.includes(name)&&argsObject(args)),error)
     ids.add(c.id.trim())
@@ -47,6 +48,10 @@ function evaluate(cases,budget=2000){
       return {...t,issues,pass:issues.length===0}
     }
     const base=score(c.base),next=score(c.next)
+    if(next.ms-base.ms>c.maxSlowdownMs){
+      next.issues.push('Paired latency budget exceeded')
+      next.pass=false
+    }
     const remaining=base.issues.slice()
     const regression=next.issues.some(issue=>{
       const i=remaining.indexOf(issue)
@@ -60,9 +65,13 @@ function evaluate(cases,budget=2000){
 function report(rows,budget){
   function stats(key){
     const ms=rows.map(r=>r[key].ms).sort((a,b)=>a-b)
-    return {passed:rows.filter(r=>r[key].pass).length,p95ms:ms[Math.ceil(ms.length*.95)-1]}
+    return {calls:rows.reduce((sum,r)=>sum+r[key].tools.length,0),passed:rows.filter(r=>r[key].pass).length,p95ms:ms[Math.ceil(ms.length*.95)-1]}
   }
-  return {version:1,total:rows.length,budget,base:stats('base'),next:stats('next'),
+  const failures={}
+  for(const r of rows){
+    for(const name of new Set(r.next.issues.map(s=>s.split(' · ')[0]))) failures[name]=(failures[name]||0)+1
+  }
+  return {failures,slower:rows.filter(r=>r.next.ms>r.base.ms).length,version:1,total:rows.length,budget,base:stats('base'),next:stats('next'),
     cases:rows.map((r,i)=>({case:i+1,change:r.change,issues:r.next.issues.map(s=>s.split(' · ')[0])}))}
 }
 if(typeof module!=='undefined'){

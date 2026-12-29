@@ -13,6 +13,7 @@ const sample=[
  next:{tools:tools.split(' '),answer,ms}
 }))
 if(typeof module!=='undefined') module.exports=sample
+sample[0].maxSlowdownMs=150
 Object.assign(sample[6],{exact:'success',maxCalls:2,arguments:{swap:{quantity:1}}})
 sample[6].base.args=[{},{quantity:1}]
 sample[6].next.args=[{},{quantity:1}]
