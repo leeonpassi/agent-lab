@@ -1,46 +1,9 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AgentLab · Trace review</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>AgentLab · Trace review</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1150px;background:#f4f5f9;color:#192238;font:15px system-ui;padding:3vw}header,nav,article,summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #ccd2db;padding-bottom:20px}strong{font-size:23px;letter-spacing:-1px;margin-right:auto}strong:before{content:"◈ ";color:#5035ed}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-2px;margin:38px 0 0}p{color:#58647b}button,select{font:inherit;border:1px solid #ccd2db;border-radius:8px;background:white;padding:10px;color:inherit;cursor:pointer}button:first-of-type{background:#4234d6;color:white}article{margin:26px 0}section,details{background:white;border:1px solid #dce0ec;border-radius:12px;overflow-wrap:anywhere}section{flex:1;padding:20px;min-width:135px}b{font-size:32px;display:block;letter-spacing:-1px}details{margin:8px 0;padding:16px}summary{cursor:pointer}summary span:first-child{flex:1;font-weight:600}em{font:13px monospace;padding:5px;border-radius:5px;background:#dcf7ec;color:#165e47;min-width:90px;text-align:center}.bad{color:#a43217;background:#ffebe3}input{accent-color:#4938e5}pre{white-space:pre-wrap;flex:1;min-width:180px;line-height:1.8;background:#f5f6fe;padding:16px;border-radius:8px}nav{margin-bottom:20px}small{color:#58647b}progress{width:100%;accent-color:#5035ed}#error{color:#aa2013}
+*{box-sizing:border-box}body{margin:auto;max-width:1150px;background:#f4f5f9;color:#192238;font:15px system-ui;padding:3vw}header,nav,article,summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #ccd2db;padding-bottom:20px}strong{font-size:23px;letter-spacing:-1px;margin-right:auto}strong:before{content:"◈ ";color:#5035ed}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-2px;margin:38px 0 0}p{color:#58647b}button,select{font:inherit;border:1px solid #ccd2db;border-radius:8px;background:white;padding:10px;color:inherit;cursor:pointer}button:first-of-type{background:#4234d6;color:white}article{margin:26px 0}#gate{padding:14px;border-radius:8px;background:#dcf7ec}#gate.bad{background:#ffebe3}section,details{background:white;border:1px solid #dce0ec;border-radius:12px;overflow-wrap:anywhere}section{flex:1;padding:20px;min-width:135px}b{font-size:32px;display:block;letter-spacing:-1px}details{margin:8px 0;padding:16px}summary{cursor:pointer}summary span:first-child{flex:1;font-weight:600}em{font:13px monospace;padding:5px;border-radius:5px;background:#dcf7ec;color:#165e47;min-width:90px;text-align:center}.bad{color:#a43217;background:#ffebe3}input{accent-color:#4938e5}pre{white-space:pre-wrap;flex:1;min-width:180px;line-height:1.8;background:#f5f6fe;padding:16px;border-radius:8px}nav{margin-bottom:20px}small{color:#58647b}progress{width:100%;accent-color:#5035ed}#error{color:#aa2013}
 </style>
-<header><strong>AgentLab</strong><button id="load">Import JSON</button><input hidden type="file" id="file" accept=".json"><button id="save">Export suite</button><button id="reset">Reset</button></header>
-<h1>Trace comparison</h1><p id="source"></p><div role="alert" id="error"></div><article id="metrics"></article>
+<header><strong>AgentLab</strong><button id="load">Import JSON</button><input hidden type="file" id="file" accept=".json"><button id="save">Export suite</button><button id="report">Safe report</button><button id="reset">Reset</button></header>
+<h1>Trace comparison</h1><p id="source"></p><div role="alert" id="error"></div><div id="gate" role="status"></div><article id="metrics"></article>
 <nav><select aria-label="Filter cases" id="filter"><option>All cases</option><option>Regression</option><option>Fixed</option><option>Stable</option><option>Failing</option></select><label>Latency limit <input type="range" min="100" max="5000" step="50" value="2000" id="limit"> <output id="value"></output></label></nav>
 <div id="list"></div><p>Open a case to inspect both traces. All analysis stays in this browser.</p>
-<script src="sample.js"></script><script src="evaluate.js"></script><script>
-const $=id=>document.getElementById(id)
-let data=sample
-function add(parent,tag,text){
- const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
-}
-function render(){
- const budget=+$('limit').value,rows=evaluate(data,budget)
- $('source').textContent=(data===sample?'Synthetic demo':'Imported suite')+' · '+rows.length+' paired traces · Same rubric for both versions'
- $('value').textContent=budget+' ms'
- $('metrics').replaceChildren()
- for(const [name,n] of [['Baseline pass',rows.filter(r=>r.base.pass).length],['Candidate pass',rows.filter(r=>r.next.pass).length],['Regressions',rows.filter(r=>r.change==='Regression').length],['Fixed',rows.filter(r=>r.change==='Fixed').length]]){
- const card=add($('metrics'),'section',name);add(card,'b',n+' / '+rows.length);add(card,'progress','').value=n/rows.length
- }
- $('list').replaceChildren()
- rows.forEach((r,i)=>{
- if($('filter').selectedIndex&&$('filter').value!==r.change)return
- const d=add($('list'),'details',''),s=add(d,'summary','')
- add(s,'span',r.id);add(s,'small',r.base.ms+' → '+r.next.ms+' ms');add(s,'em',r.change).className=r.next.pass?'':'bad'
- add(d,'p','Required order · '+data[i].required.join(' → ')+' | Allowed · '+data[i].allowed.join(', ')+' | Expected text · '+data[i].facts.join(', '))
- const body=add(d,'article','')
- for(const [label,t] of [['BASELINE',r.base],['CANDIDATE',r.next]])add(body,'pre',[label,t.tools.join(' → '),'Answer · '+t.answer,'',...t.issues.length?t.issues:['Passed']].join('\n'))
- })
- if(!$('list').children.length)$('list').textContent='No cases match.'
-}
-$('limit').oninput=$('filter').onchange=render
-$('reset').onclick=()=>location.reload()
-$('load').onclick=()=>$('file').click()
-$('file').onchange=async e=>{
- try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error('2 MB maximum')
- const next=JSON.parse(await f.text());evaluate(next);data=next;$('error').textContent='';render()}
- catch(err){$('error').textContent=err.message}finally{e.target.value=''}
-}
-$('save').onclick=()=>{
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='suite.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
-render()
-</script></html>
+<script src="sample.js"></script><script src="evaluate.js"></script><script src="app.js"></script></html>
