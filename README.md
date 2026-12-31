@@ -1,5 +1,30 @@
 # AgentLab
 
+## In plain words
+
+You changed an AI agent. Did it get worse? AgentLab compares recorded runs of the old and new version against rules you write (which tools it may call, what the answer must say, how slow it may be) and flags what broke.
+
+## Start here
+
+Open `index.html` in a browser. To check it from a terminal or CI:
+
+```sh
+node test.cjs        # tests
+node evaluate.js     # built-in demo, which fails on purpose
+```
+
+## What is in this folder
+
+| File | What it does |
+|---|---|
+| `index.html` | The page you open |
+| `app.js` | Draws the results and handles import and export |
+| `evaluate.js` | The pass/fail rules, also usable as a command |
+| `sample.js` | Made-up demo runs |
+| `test.cjs` | Tests |
+
+## Details
+
 Compare two agent versions against an explicit rubric. Open index.html offline, expand a regression, change the latency budget or export the synthetic suite to adapt it to your traces. JSON imports stay local (2 MB browser limit).
 
 Run `node test.cjs` and use `node evaluate.js suite.json 2000 > report.json` in CI. Exit 1 on candidate failure or 2 on invalid input. Omitting the filename runs the deliberately failing demo.
